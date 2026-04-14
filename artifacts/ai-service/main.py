@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from routes.health import router as health_router
 from routes.predict import router as predict_router
 from routes.train import router as train_router
+from routes.analyze import router as analyze_router
 
 app = FastAPI(title="AI Service", version="1.0.0")
 
@@ -17,6 +18,7 @@ app.add_middleware(
 app.include_router(health_router)
 app.include_router(train_router)
 app.include_router(predict_router)
+app.include_router(analyze_router)
 
 if __name__ == "__main__":
     import uvicorn
