@@ -1,57 +1,53 @@
-# See https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
+# ─── Dependencies ─────────────────────────────────────────────────────────────
+node_modules/
+frontend/node_modules/
 
-# compiled output
-dist
-tmp
-out-tsc
+# ─── Python ───────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+.pythonlibs/
+ai-service/saved_models/*.pkl
+ai-service/saved_models/*.joblib
+
+# ─── Build output ─────────────────────────────────────────────────────────────
+dist/
+tmp/
+out-tsc/
 *.tsbuildinfo
-.expo
-.expo-shared
 
-# dependencies
-node_modules
+# ─── Environment — never commit real credentials ───────────────────────────────
+.env
+.env.local
+.env.*.local
 
-# IDEs and editors
-/.idea
-.project
-.classpath
-.c9/
-*.launch
-.settings/
-*.sublime-workspace
+# ─── Package manager lock files ───────────────────────────────────────────────
+pnpm-lock.yaml
+pnpm-workspace.yaml
 
-# IDE - VSCode
+# ─── IDE / editors ────────────────────────────────────────────────────────────
+.idea/
 .vscode/*
 !.vscode/settings.json
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
+*.sublime-workspace
+*.launch
+.settings/
+.project
+.classpath
+.c9/
 
-# misc
-/.sass-cache
-/connect.lock
-/coverage
-/libpeerconnection.log
-npm-debug.log
-yarn-error.log
-testem.log
-/typings
-
-# System Files
+# ─── System files ─────────────────────────────────────────────────────────────
 .DS_Store
 Thumbs.db
+npm-debug.log
+yarn-error.log
 
-.cursor/rules/nx-rules.mdc
-.github/instructions/nx.instructions.md
-
-# Environment — never commit real credentials
-.env
-.env.local
-.env.*.local
-artifacts/api-server/.env
-artifacts/ai-service/.env
-artifacts/jetty-frontend/.env
-
-# Replit
+# ─── Replit environment (not needed locally) ──────────────────────────────────
 .cache/
 .local/
+.upm/
+.replitignore
