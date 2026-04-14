@@ -18,7 +18,6 @@ React Frontend  ◄────────────  Express API  ◄──�
 | Tool | Version | Notes |
 |------|---------|-------|
 | Node.js | 20+ | https://nodejs.org |
-| pnpm | 9+ | `npm install -g pnpm` |
 | Python | 3.11+ | https://python.org |
 | MongoDB | Atlas or local | Connection string required |
 | Oracle Client | Optional | Thin mode works without client libs |
@@ -28,229 +27,144 @@ React Frontend  ◄────────────  Express API  ◄──�
 ## Project Structure
 
 ```
-artifacts/
-├── api-server/        ← Node.js + Express backend (port 8080)
+jetty-production-control/
+├── backend/                  # Express app — routes, models, config, middlewares
+│   ├── app.js                # Express setup and route registration
+│   ├── config/
+│   │   ├── db.js             # MongoDB connection (Mongoose)
+│   │   └── oracle.js         # Oracle connection pool (thin mode)
+│   ├── middlewares/
+│   │   ├── auth.js           # JWT authentication middleware
+│   │   └── errorHandler.js
+│   ├── models/               # Mongoose models (ProductionRaw, ProductionDaily, …)
+│   ├── routes/               # Express routers (auth, import, dashboard, KPIs, …)
+│   └── services/
+│       └── oracleSync.js     # Oracle → MongoDB sync helper
+│
+├── server/
+│   └── server.js             # Entry point — starts Express on port 8080
+│
+├── frontend/                 # React + Vite SPA (port 3000)
 │   ├── src/
-│   │   ├── routes/    ← API endpoints
-│   │   ├── models/    ← MongoDB models (Mongoose)
-│   │   ├── config/    ← DB + Oracle connection
-│   │   ├── middlewares/
-│   │   └── server.js  ← Entry point
-│   └── scripts/       ← Data import/export scripts
-├── jetty-frontend/    ← React + Vite frontend (port 3000)
-│   └── src/
-│       ├── pages/     ← Dashboard, Production, KPIs, Forecast, Settings
-│       ├── components/
-│       ├── auth/      ← JWT authentication
-│       └── i18n/      ← French / English
-└── ai-service/        ← Python FastAPI + XGBoost (port 8000)
-    ├── routes/
-    │   ├── analyze.py ← GET /analyze — reads from MongoDB
-    │   ├── train.py   ← POST /train  — trains forecast model
-    │   └── predict.py ← POST /predict
-    └── models/
-        └── forecaster.py
+│   │   ├── api/              # Axios API client
+│   │   ├── components/       # Reusable UI components
+│   │   ├── pages/            # Route-level page components
+│   │   └── hooks/
+│   ├── index.html
+│   └── vite.config.ts        # Vite config (proxies /api → backend:8080)
+│
+├── ai-service/               # Python FastAPI + XGBoost (port 8000)
+│   ├── main.py               # FastAPI app entry point
+│   ├── routes/
+│   │   ├── analyze.py        # GET /analyze — reads MongoDB, returns summary
+│   │   ├── train.py          # POST /train — trains XGBoost model
+│   │   ├── predict.py        # POST /predict — inference
+│   │   └── health.py         # GET /health
+│   ├── models/               # ML model classes (forecaster, classifier)
+│   └── requirements.txt
+│
+├── scripts/                  # Standalone data-import scripts (Node.js)
+│   ├── import_production_raw.js
+│   ├── import_production_excel.js
+│   ├── import_oee_excel.js
+│   ├── import_tableau_unique.js
+│   ├── import_monthly_summary.js
+│   └── aggregate_production_daily.js
+│
+├── attached_assets/          # Uploaded data files (Excel, CSV, …)
+├── main.py                   # Project info / quick-start helper
+├── package.json              # Root Node.js dependencies (backend)
+├── .env.example              # Environment variable template
+└── README.md
 ```
 
 ---
 
-## 1. Configure Environment Variables
+## Quick Start
 
-### Backend (`artifacts/api-server/`)
+### 1 — Environment variables
 
-```bash
-cp artifacts/api-server/.env.example artifacts/api-server/.env
-```
-
-Edit `artifacts/api-server/.env`:
-
-```env
-MONGODB_URI=mongodb+srv://user:password@cluster.mongodb.net/jetty_db
-JWT_SECRET=your_strong_secret_here
-ADMIN_USER=admin
-ADMIN_PASS=admin123
-
-ORACLE_USER=your_oracle_user
-ORACLE_PASSWORD=your_oracle_password
-ORACLE_CONNECT_STRING=192.168.1.10:1521/ORCL
-ORACLE_TABLE=PRODUCTION_DATA
-
-AI_SERVICE_URL=http://localhost:8000
-```
-
-### AI Service (`artifacts/ai-service/`)
+Copy `.env.example` to `.env` and fill in your values:
 
 ```bash
-cp artifacts/ai-service/.env.example artifacts/ai-service/.env
+cp .env.example .env
 ```
 
-Edit `artifacts/ai-service/.env`:
+| Variable | Description |
+|----------|-------------|
+| `MONGODB_URI` | MongoDB connection string |
+| `JWT_SECRET` | Random string for signing JWTs |
+| `ADMIN_USER` | Default admin login username |
+| `ADMIN_PASS` | Default admin login password |
+| `ORACLE_USER` | Oracle DB username |
+| `ORACLE_PASSWORD` | Oracle DB password |
+| `ORACLE_CONNECT_STRING` | `host:port/service` e.g. `192.168.1.10:1521/ORCL` |
+| `ORACLE_TABLE` | Production table name e.g. `PRODUCTION_DATA` |
 
-```env
-MONGODB_URI=mongodb+srv://user:password@cluster.mongodb.net/jetty_db
-```
-
----
-
-## 2. Install Dependencies
-
-### Backend
+### 2 — Install dependencies
 
 ```bash
-cd artifacts/api-server
+# Backend (Node.js)
 npm install
+
+# Frontend (React)
+cd frontend && npm install && cd ..
+
+# AI service (Python)
+cd ai-service && pip install -r requirements.txt && cd ..
 ```
 
-### Frontend
+### 3 — Start services (three terminals)
 
 ```bash
-cd artifacts/jetty-frontend
-npm install
+# Terminal 1 — Backend API (port 8080)
+node server/server.js
+
+# Terminal 2 — Frontend dev server (port 3000)
+cd frontend && npm run dev
+
+# Terminal 3 — AI service (port 8000)
+cd ai-service && uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
-### AI Service
-
-```bash
-cd artifacts/ai-service
-pip install -r requirements.txt
-```
-
-> **Note — using pnpm workspace (optional):**
-> From the root folder you can run `pnpm install` to install backend + frontend together.
+Open http://localhost:3000 and log in with your `ADMIN_USER` / `ADMIN_PASS` credentials.
 
 ---
 
-## 3. Run the Services
+## Demo Pipeline
 
-Open **3 separate terminals**.
-
-### Terminal 1 — Backend
+Test the full Oracle → Backend → MongoDB → AI flow without needing a real Oracle connection:
 
 ```bash
-cd artifacts/api-server
-node src/server.js
+curl -X POST http://localhost:8080/api/import-from-oracle?demo=true
 ```
 
-Expected output:
-```
-[MongoDB] Connected successfully → host=..., db=jetty_db
-[Oracle] Connection pool initialized → 192.168.1.10:1521/ORCL (user=...)
-Backend running on http://localhost:8080
-```
-
-### Terminal 2 — Frontend
-
-```bash
-cd artifacts/jetty-frontend
-npx vite
-```
-
-Open in browser: **http://localhost:3000**
-Login with `admin` / `admin123` (or your `ADMIN_USER`/`ADMIN_PASS` values).
-
-### Terminal 3 — AI Service
-
-```bash
-cd artifacts/ai-service
-uvicorn main:app --host 0.0.0.0 --port 8000 --reload
-```
-
-Expected output:
-```
-INFO: Application startup complete.
-INFO: Uvicorn running on http://0.0.0.0:8000
-```
+This uses 20 rows of synthetic Oracle data, cleans them, saves to MongoDB, and calls the AI service to confirm the analysis is available.
 
 ---
 
-## 4. Run the Demo Pipeline
-
-### Full pipeline (Oracle → Backend → Cleaning → MongoDB → AI)
-
-```bash
-curl -X POST http://localhost:8080/api/import-from-oracle
-```
-
-### Simulated pipeline (when Oracle is not reachable — for demo only)
-
-```bash
-curl -X POST "http://localhost:8080/api/import-from-oracle?demo=true"
-```
-
-### Expected console output (Backend terminal)
-
-```
-[Demo Pipeline] Fetching data from Oracle...
-[Demo Pipeline] Fetched 20 row(s) from Oracle table "PRODUCTION_DATA" (limit 50).
-[Demo Pipeline] Cleaning data...
-[Demo Pipeline] Trimmed strings, converted to lowercase, removed null values, normalized field names.
-[Demo Pipeline] 20 valid record(s) ready.
-[Demo Pipeline] Saving to MongoDB...
-[Demo Pipeline] Saved batch "batch_..." with 20 record(s) to MongoDB (collection: cleaned_data).
-[Demo Pipeline] AI service analyzed the data → 20 cleaned records available across 1 import batch(es).
-[Demo Pipeline] Pipeline completed successfully ✓
-```
-
-### Query the AI service directly
-
-```bash
-curl http://localhost:8000/analyze
-```
-
-Returns:
-```json
-{
-  "status": "ok",
-  "total_batches": 1,
-  "latest_batch": {
-    "batch_id": "batch_...",
-    "record_count": 20,
-    "fields": ["collection_time", "work_unit_name", "good_qty", ...]
-  },
-  "summary": "20 cleaned records available across 1 import batch(es)."
-}
-```
-
----
-
-## 5. All API Endpoints
+## All API Endpoints
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `POST` | `/api/auth/login` | Login → returns JWT token |
 | `GET` | `/api/health` | Backend health check |
-| `POST` | `/api/import-from-oracle` | Run full Oracle→MongoDB pipeline |
+| `POST` | `/api/import-from-oracle` | Full Oracle → MongoDB pipeline |
 | `POST` | `/api/import-from-oracle?demo=true` | Simulated pipeline (no Oracle needed) |
 | `GET` | `/api/dashboard` | Dashboard summary data |
 | `GET` | `/api/production` | Daily production records |
 | `GET` | `/api/kpis` | KPI data |
 | `GET` | `/api/forecast` | Forecast data |
 | `GET` | `http://localhost:8000/health` | AI service health check |
-| `GET` | `http://localhost:8000/analyze` | Read from MongoDB, return summary |
+| `GET` | `http://localhost:8000/analyze` | Read MongoDB, return summary |
 | `POST` | `http://localhost:8000/train` | Train XGBoost forecast model |
 
 ---
 
-## 6. Oracle Notes
+## Architecture Notes
 
-- The backend uses **Oracle thin mode** — no Oracle Instant Client installation required.
-- Set `ORACLE_CONNECT_STRING` to `host:port/service_name` (e.g. `192.168.1.10:1521/ORCL`).
-- If Oracle is unreachable, all other features (MongoDB dashboard, AI service) continue to work normally.
-- The pipeline endpoint will return a clear error if Oracle cannot be reached.
-
----
-
-## 7. MongoDB Notes
-
-- Cleaned data is stored in the `cleaned_data` collection.
-- Each pipeline run creates one batch document and replaces the previous one (no duplicates).
-- Production data is stored in `productionDailies`, KPIs in `kpidailies`, etc.
-
----
-
-## 8. Authentication
-
-- JWT tokens stored in browser `localStorage` under the key `jetty-token`.
-- Tokens expire after 8 hours.
-- All write endpoints require the `Authorization: Bearer <token>` header.
-- The login endpoint is `POST /api/auth/login` with `{ username, password }` body.
+- **Authentication**: JWT tokens, stored as `jetty-token` in localStorage. Admin credentials set via `ADMIN_USER` / `ADMIN_PASS` env vars. Tokens expire after 8 hours.
+- **Oracle**: Thin mode — no Oracle Instant Client required. The backend gracefully degrades if Oracle is unreachable.
+- **MongoDB**: Uses `jetty_db` database, `cleaned_data` collection (one document per import batch).
+- **AI service**: Reads `cleaned_data` from MongoDB directly via `pymongo`. XGBoost training uses the cleaned records.
+- **CORS**: Backend allows requests from `localhost:3000` and `localhost:5173`.
