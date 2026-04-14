@@ -44,6 +44,14 @@ Thumbs.db
 .cursor/rules/nx-rules.mdc
 .github/instructions/nx.instructions.md
 
+# Environment — never commit real credentials
+.env
+.env.local
+.env.*.local
+artifacts/api-server/.env
+artifacts/ai-service/.env
+artifacts/jetty-frontend/.env
+
 # Replit
 .cache/
 .local/
