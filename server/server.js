@@ -1,3 +1,4 @@
+import "dotenv/config";
 import mongoose from "mongoose";
 import app from "../backend/app.js";
 import { connectDB } from "../backend/config/db.js";

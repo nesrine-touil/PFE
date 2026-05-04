@@ -82,7 +82,7 @@ function App() {
     <I18nProvider>
       <AuthProvider>
         <SidebarProvider>
-          <BrowserRouter>
+          <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
             <AppRoutes />
           </BrowserRouter>
         </SidebarProvider>
