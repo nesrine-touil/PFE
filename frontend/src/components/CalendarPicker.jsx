@@ -2,8 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { DayPicker } from "react-day-picker";
 import { format, parse, isValid } from "date-fns";
 import { fr } from "date-fns/locale";
-import { CalendarDays } from "lucide-react";
-import "react-day-picker/dist/style.css";
+import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 
 function CalendarPicker({ value, onChange, label, testId = "input-date" }) {
   const [open, setOpen] = useState(false);
@@ -25,17 +24,18 @@ function CalendarPicker({ value, onChange, label, testId = "input-date" }) {
   }, [open]);
 
   const handleSelect = (day) => {
-    if (day) {
-      onChange(format(day, "yyyy-MM-dd"));
-    }
+    if (day) onChange(format(day, "yyyy-MM-dd"));
     setOpen(false);
   };
 
   return (
     <div className="relative" ref={containerRef}>
       {label && (
-        <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">{label}</label>
+        <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+          {label}
+        </label>
       )}
+
       <button
         type="button"
         onClick={() => setOpen((p) => !p)}
@@ -49,7 +49,11 @@ function CalendarPicker({ value, onChange, label, testId = "input-date" }) {
       </button>
 
       {open && (
-        <div className="absolute top-full left-0 mt-2 z-50 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl shadow-xl dark:shadow-2xl dark:shadow-black/30 p-3 animate-in fade-in slide-in-from-top-1" data-testid="calendar-popover">
+        <div
+          className="absolute top-full left-0 mt-2 z-[200] rounded-xl shadow-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 overflow-visible"
+          style={{ minWidth: "316px" }}
+          data-testid="calendar-popover"
+        >
           <DayPicker
             mode="single"
             selected={selected}
@@ -57,25 +61,70 @@ function CalendarPicker({ value, onChange, label, testId = "input-date" }) {
             defaultMonth={selected || new Date()}
             locale={fr}
             showOutsideDays
+            components={{
+              PreviousMonthButton: ({ children: _c, ...props }) => (
+                <button
+                  {...props}
+                  className="absolute left-0 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center rounded-lg text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+              ),
+              NextMonthButton: ({ children: _c, ...props }) => (
+                <button
+                  {...props}
+                  className="absolute right-0 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center rounded-lg text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              ),
+            }}
             classNames={{
-              months: "flex flex-col",
-              month: "space-y-3",
-              caption: "flex justify-center relative items-center h-10",
-              caption_label: "text-sm font-semibold text-gray-900 dark:text-slate-100",
-              nav: "flex items-center gap-1",
-              nav_button: "h-7 w-7 bg-transparent hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg flex items-center justify-center text-gray-600 dark:text-slate-300 transition-colors",
-              nav_button_previous: "absolute left-1",
-              nav_button_next: "absolute right-1",
-              table: "w-full border-collapse",
-              head_row: "flex",
-              head_cell: "text-gray-400 dark:text-slate-500 rounded-md w-9 font-medium text-[11px] uppercase",
-              row: "flex w-full mt-1",
-              cell: "text-center text-sm relative p-0 focus-within:relative",
-              day: "h-9 w-9 p-0 font-normal rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors text-gray-700 dark:text-slate-300 flex items-center justify-center",
-              day_selected: "bg-indigo-600 text-white hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 font-semibold",
-              day_today: "font-bold text-indigo-600 dark:text-indigo-400 ring-1 ring-indigo-300 dark:ring-indigo-600 rounded-lg",
-              day_outside: "text-gray-300 dark:text-slate-600 opacity-50",
-              day_disabled: "text-gray-300 dark:text-slate-700",
+              /* ── Containers ───────────────────────────────────────────── */
+              root: "w-full select-none",
+              months: "w-full",
+              month: "w-full space-y-3",
+
+              /* ── Caption (month + year label) ─────────────────────────── */
+              month_caption:
+                "relative flex items-center justify-center h-9 mb-1",
+              caption_label:
+                "text-sm font-semibold text-gray-900 dark:text-slate-100 capitalize",
+              nav: "absolute inset-x-0 top-0 h-9 pointer-events-none [&>*]:pointer-events-auto",
+
+              /* ── Grid ─────────────────────────────────────────────────── */
+              month_grid: "w-full border-collapse table-fixed",
+
+              /* ── Weekday headers ──────────────────────────────────────── */
+              weekdays: "",
+              weekday:
+                "text-[11px] font-medium uppercase text-gray-400 dark:text-slate-500 text-center pb-2",
+
+              /* ── Day cells ────────────────────────────────────────────── */
+              week: "",
+              day: "p-0 text-center align-middle",
+
+              /* ── Day button (the clickable element inside each cell) ───── */
+              day_button:
+                "mx-auto flex h-9 w-9 items-center justify-center rounded-lg text-sm font-normal text-gray-700 dark:text-slate-300 transition-colors hover:bg-indigo-50 dark:hover:bg-indigo-900/30 cursor-pointer",
+
+              /* ── Modifier classes applied to <td> ─────────────────────── */
+              /* selected: indigo filled button */
+              selected:
+                "[&>button]:bg-indigo-600 [&>button]:text-white [&>button]:font-semibold [&>button]:hover:bg-indigo-700 dark:[&>button]:bg-indigo-500 dark:[&>button]:hover:bg-indigo-600",
+
+              /* today: subtle ring (selected bg overrides text color naturally) */
+              today:
+                "[&>button]:ring-1 [&>button]:ring-inset [&>button]:ring-indigo-400 [&>button]:font-bold dark:[&>button]:ring-indigo-500",
+
+              /* outside days: muted */
+              outside: "opacity-40",
+
+              /* disabled */
+              disabled: "opacity-25 [&>button]:cursor-not-allowed",
+
+              /* hidden */
+              hidden: "invisible",
             }}
           />
         </div>
