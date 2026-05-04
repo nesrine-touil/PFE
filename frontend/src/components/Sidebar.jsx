@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Factory, BarChart3, TrendingUp, Settings, LogOut, X } from "lucide-react";
+import { LayoutDashboard, Factory, BarChart3, TrendingUp, Settings, SlidersHorizontal, LogOut, X } from "lucide-react";
 import { useI18n } from "../i18n/I18nProvider";
 import { useAuth } from "../auth/AuthProvider";
 import { useSidebar } from "./SidebarContext";
@@ -11,6 +11,7 @@ const menuItems = [
   { key: "menu.production", icon: Factory, to: "/production" },
   { key: "menu.kpis", icon: BarChart3, to: "/kpis" },
   { key: "menu.forecast", icon: TrendingUp, to: "/forecast" },
+  { key: "menu.parameters", icon: SlidersHorizontal, to: "/parameters" },
   { key: "menu.settings", icon: Settings, to: "/settings" },
 ];
 

@@ -16,6 +16,7 @@ import forecastRoutes from "./routes/forecast.js";
 import workUnitRoutes from "./routes/workUnits.js";
 import seedRoutes from "./routes/seed.js";
 import demoPipelineRoutes from "./routes/demoPipeline.js";
+import parameterRoutes from "./routes/parameters.js";
 import { notFoundHandler, errorHandler } from "./middlewares/errorHandler.js";
 
 const app = express();
@@ -40,6 +41,7 @@ app.use("/api", forecastRoutes);
 app.use("/api", workUnitRoutes);
 app.use("/api", seedRoutes);
 app.use("/api", demoPipelineRoutes);
+app.use("/api", parameterRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

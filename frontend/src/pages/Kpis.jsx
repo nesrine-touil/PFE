@@ -4,9 +4,11 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsi
 import { useI18n } from "../i18n/I18nProvider";
 import { fetchKpis, fetchWorkUnits } from "../api/client";
 import { useTheme } from "../hooks/useTheme";
+import { useAutoRefresh } from "../hooks/useAutoRefresh";
 import CalendarPicker from "../components/CalendarPicker";
 import WorkUnitCombobox from "../components/WorkUnitCombobox";
 import FilterField from "../components/FilterField";
+import RefreshIndicator from "../components/RefreshIndicator";
 import { ui } from "../components/uiStyles";
 
 function KpiSummaryCard({ title, value, unit, icon: Icon, color }) {
@@ -54,6 +56,7 @@ function Kpis() {
   const [allWorkUnits, setAllWorkUnits] = useState([]);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   useEffect(() => {
     fetchWorkUnits().then((res) => {
@@ -75,7 +78,28 @@ function Kpis() {
     }
   }, [from, to, selectedUnit]);
 
+  // Silent background refresh — no loading spinner
+  const silentRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      const params = { from, to };
+      if (selectedUnit) params.workUnit = selectedUnit;
+      const res = await fetchKpis(params);
+      setData(res);
+    } catch {
+      // silent
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [from, to, selectedUnit]);
+
   useEffect(() => { loadData(); }, [loadData]);
+
+  const { lastRefreshed, countdownSecs, triggerRefresh } = useAutoRefresh(silentRefresh);
+
+  const handleManualRefresh = useCallback(() => {
+    triggerRefresh();
+  }, [triggerRefresh]);
 
   const summary = data?.summary || {};
   const series = data?.daily || [];
@@ -92,11 +116,20 @@ function Kpis() {
 
   return (
     <div className={ui.page}>
-      <div>
-        <h1 className={ui.cardHeaderTitle} data-testid="text-kpis-title">
-          {t("kpis.title")}
-        </h1>
-        <p className={ui.cardHeaderSub}>{t("kpis.subtitle")}</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className={ui.cardHeaderTitle} data-testid="text-kpis-title">
+            {t("kpis.title")}
+          </h1>
+          <p className={ui.cardHeaderSub}>{t("kpis.subtitle")}</p>
+        </div>
+        <RefreshIndicator
+          lastRefreshed={lastRefreshed}
+          countdownSecs={countdownSecs}
+          onRefresh={handleManualRefresh}
+          isRefreshing={isRefreshing}
+          compact
+        />
       </div>
 
       <div className={ui.filterBar}>

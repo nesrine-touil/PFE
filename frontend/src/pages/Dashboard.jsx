@@ -8,6 +8,8 @@ import ProductionLineChart from "../components/ProductionLineChart";
 import ForecastCard from "../components/ForecastCard";
 import AlertsPanel from "../components/AlertsPanel";
 import WorkUnitTable from "../components/WorkUnitTable";
+import RefreshIndicator from "../components/RefreshIndicator";
+import { useAutoRefresh } from "../hooks/useAutoRefresh";
 import { ui } from "../components/uiStyles";
 
 const FALLBACK = {
@@ -35,11 +37,14 @@ function Dashboard() {
   const [data, setData] = useState(null);
   const [alerts, setAlerts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState(null);
   const [thresholds, setThresholds] = useState(DEFAULT_THRESHOLDS);
   const [allWorkUnits, setAllWorkUnits] = useState([]);
 
   const chartRef = useRef(null);
+  const dateRef = useRef(date);
+  useEffect(() => { dateRef.current = date; }, [date]);
 
   useEffect(() => {
     async function loadSettings() {
@@ -59,6 +64,7 @@ function Dashboard() {
     loadSettings();
   }, []);
 
+  // Full load (shows spinner — used on initial load and date change)
   const loadData = useCallback(async (d) => {
     setLoading(true);
     setError(null);
@@ -67,7 +73,6 @@ function Dashboard() {
         fetchDashboard(d),
         fetchAlerts(d),
       ]);
-
       if (dashRes.status === "fulfilled") {
         setData(dashRes.value);
       } else {
@@ -75,15 +80,31 @@ function Dashboard() {
         setError(dashRes.reason?.message || "Failed to load dashboard data");
         setData(FALLBACK);
       }
-
       if (alertsRes.status === "fulfilled") {
         setAlerts(alertsRes.value.alerts || []);
       } else {
-        console.error("Alerts fetch failed:", alertsRes.reason);
         setAlerts([]);
       }
     } finally {
       setLoading(false);
+    }
+  }, []);
+
+  // Silent refresh (no spinner — used by auto-refresh, keeps current data visible)
+  const silentRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      const d = dateRef.current;
+      const [dashRes, alertsRes] = await Promise.allSettled([
+        fetchDashboard(d),
+        fetchAlerts(d),
+      ]);
+      if (dashRes.status === "fulfilled") setData(dashRes.value);
+      if (alertsRes.status === "fulfilled") setAlerts(alertsRes.value.alerts || []);
+    } catch {
+      // silent — don't surface errors on background refresh
+    } finally {
+      setIsRefreshing(false);
     }
   }, []);
 
@@ -97,9 +118,11 @@ function Dashboard() {
     }).catch(() => {});
   }, []);
 
+  // Auto-refresh every 5 minutes (silent)
+  const { lastRefreshed, countdownSecs, triggerRefresh } = useAutoRefresh(silentRefresh);
+
   const dashboard = data || FALLBACK;
   const workUnitNames = allWorkUnits.length > 0 ? allWorkUnits : dashboard.byWorkUnit.map((w) => w.workUnit);
-
   const totals = dashboard.totals || FALLBACK.totals;
 
   const filteredTotals =
@@ -143,11 +166,12 @@ function Dashboard() {
     }
   }, []);
 
+  // Manual refresh: reset state + trigger auto-refresh cycle reset
   const handleRefresh = useCallback(() => {
     setSelectedUnit("All");
     setRangeLen(30);
-    loadData(date);
-  }, [date, loadData]);
+    triggerRefresh();
+  }, [triggerRefresh]);
 
   const handleDateChange = useCallback((newDate) => {
     setDate(newDate);
@@ -211,7 +235,14 @@ function Dashboard() {
         selectedUnit={selectedUnit}
         onUnitChange={setSelectedUnit}
         onQuickRange={setRangeLen}
-        onRefresh={handleRefresh}
+        refreshNode={
+          <RefreshIndicator
+            lastRefreshed={lastRefreshed}
+            countdownSecs={countdownSecs}
+            onRefresh={handleRefresh}
+            isRefreshing={isRefreshing}
+          />
+        }
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5" data-testid="section-kpis">

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { Factory, Loader2, AlertCircle, Lock, User } from "lucide-react";
 import { useAuth } from "../auth/AuthProvider";
 import { useI18n } from "../i18n/I18nProvider";
@@ -75,7 +75,16 @@ function Login() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5">{t("login.password")}</label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-sm font-medium text-gray-700 dark:text-slate-300">{t("login.password")}</label>
+              <Link
+                to="/forgot-password"
+                className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline"
+                data-testid="link-forgot-password"
+              >
+                {t("login.forgotPassword")}
+              </Link>
+            </div>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-slate-500" />
               <input

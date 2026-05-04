@@ -2,12 +2,15 @@ import { useState, useEffect, useCallback } from "react";
 import { Factory, Plus, Pencil, Trash2, Loader2, X, Search } from "lucide-react";
 import { useI18n } from "../i18n/I18nProvider";
 import { fetchProduction, createProduction, updateProduction, deleteProduction, fetchWorkUnits } from "../api/client";
+import { useAutoRefresh } from "../hooks/useAutoRefresh";
 import CalendarPicker from "../components/CalendarPicker";
 import WorkUnitCombobox from "../components/WorkUnitCombobox";
 import FilterField from "../components/FilterField";
+import RefreshIndicator from "../components/RefreshIndicator";
 import { ui } from "../components/uiStyles";
 
 const EMPTY_FORM = { date: "", workUnit: "", goodQty: 0, defectsQty: 0, scrapQty: 0, workSeconds: 0, theoreticalSeconds: 0 };
+const PAGE_SIZE = 50;
 
 function formatNum(n) {
   return n != null ? n.toLocaleString() : "0";
@@ -19,9 +22,7 @@ function ProductionModal({ record, onSave, onClose, t }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
 
-  const handleChange = (field, val) => {
-    setForm((prev) => ({ ...prev, [field]: val }));
-  };
+  const handleChange = (field, val) => setForm((prev) => ({ ...prev, [field]: val }));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -109,11 +110,11 @@ function Production() {
   const [allWorkUnits, setAllWorkUnits] = useState([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState(null);
-  const PAGE_SIZE = 50;
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -131,6 +132,23 @@ function Production() {
     }
   }, [from, to, selectedUnit, page]);
 
+  // Silent background refresh — no spinner
+  const silentRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      const params = { from, to, limit: PAGE_SIZE, skip: page * PAGE_SIZE };
+      if (selectedUnit) params.workUnit = selectedUnit;
+      const res = await fetchProduction(params);
+      setRecords(res.records || []);
+      setTotal(res.total || 0);
+      if (res.workUnits) setWorkUnits(res.workUnits);
+    } catch {
+      // silent
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [from, to, selectedUnit, page]);
+
   useEffect(() => { loadData(); }, [loadData]);
 
   useEffect(() => {
@@ -138,6 +156,8 @@ function Production() {
       if (res.workUnits) setAllWorkUnits(res.workUnits);
     }).catch(() => {});
   }, []);
+
+  const { lastRefreshed, countdownSecs, triggerRefresh } = useAutoRefresh(silentRefresh);
 
   const showToast = (msg) => {
     setToast(msg);
@@ -176,14 +196,23 @@ function Production() {
           </h1>
           <p className={ui.cardHeaderSub}>{t("prod.subtitle")}</p>
         </div>
-        <button
-          onClick={() => setModal({ type: "add" })}
-          className={ui.btnPrimary}
-          data-testid="button-add-record"
-        >
-          <Plus className="w-4 h-4" />
-          {t("prod.addRecord")}
-        </button>
+        <div className="flex items-center gap-2">
+          <RefreshIndicator
+            lastRefreshed={lastRefreshed}
+            countdownSecs={countdownSecs}
+            onRefresh={() => triggerRefresh()}
+            isRefreshing={isRefreshing}
+            compact
+          />
+          <button
+            onClick={() => setModal({ type: "add" })}
+            className={ui.btnPrimary}
+            data-testid="button-add-record"
+          >
+            <Plus className="w-4 h-4" />
+            {t("prod.addRecord")}
+          </button>
+        </div>
       </div>
 
       <div className={ui.filterBar}>

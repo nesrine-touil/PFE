@@ -42,6 +42,18 @@ function StatusBar() {
 
         <div className="hidden sm:block w-px h-5 bg-slate-200 dark:bg-slate-700" />
 
+        {/* Auto-refresh badge: subtle 5-min cycle indicator */}
+        <div
+          className="hidden lg:flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800"
+          title="Actualisation automatique toutes les 5 minutes"
+          data-testid="auto-refresh-badge"
+        >
+          <span className="inline-block w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse" />
+          <span className="text-[10px] font-medium text-indigo-600 dark:text-indigo-400 whitespace-nowrap">Auto · 5 min</span>
+        </div>
+
+        <div className="hidden sm:block w-px h-5 bg-slate-200 dark:bg-slate-700" />
+
         <NotificationsMenu />
         <LanguageMenu />
         <ThemeMenu />

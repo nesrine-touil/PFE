@@ -7,7 +7,10 @@ import Production from "./pages/Production";
 import Kpis from "./pages/Kpis";
 import Forecast from "./pages/Forecast";
 import SettingsPage from "./pages/SettingsPage";
+import ParametersPage from "./pages/ParametersPage";
 import Login from "./pages/Login";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import Sidebar from "./components/Sidebar";
 import StatusBar from "./components/StatusBar";
 import { Loader2 } from "lucide-react";
@@ -44,6 +47,7 @@ function ProtectedLayout() {
             <Route path="/kpis" element={<Kpis />} />
             <Route path="/forecast" element={<Forecast />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/parameters" element={<ParametersPage />} />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
         </main>
@@ -66,6 +70,8 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <Login />} />
+      <Route path="/forgot-password" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <ForgotPassword />} />
+      <Route path="/reset-password/:token" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <ResetPassword />} />
       <Route path="/*" element={<ProtectedLayout />} />
     </Routes>
   );
