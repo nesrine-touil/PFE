@@ -4,7 +4,7 @@ import app from "../backend/app.js";
 import { connectDB } from "../backend/config/db.js";
 import { initOraclePool } from "../backend/config/oracle.js";
 
-const PORT = process.env.PORT || 8080;
+const PORT = process.env.PORT || 3000;
 
 async function start() {
   await connectDB();

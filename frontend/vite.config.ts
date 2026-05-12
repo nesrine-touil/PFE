@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 
-// Use PORT env var if set (Replit / Docker / CI), otherwise default to 3000 for local dev
+
 const port = Number(process.env.PORT) || 3000;
 
 export default defineConfig({
